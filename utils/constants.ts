@@ -1,0 +1,26 @@
+import { getLogger } from './logger'
+
+const logger = getLogger('utils/constants')
+
+export const startTimestamp = Date.now()
+
+export const environment = process.env.NODE_ENV || 'development'
+export const isProduction = environment === 'production'
+
+export enum COLLECTION {
+    EVENTS = 'events'
+}
+
+export enum WEBSITES {
+    RA = 'https://ra.co',
+    DICE = 'https://dice.fm',
+    TICKETMASTER = 'https://www.ticketmaster.com',
+    AXS = 'https://www.axs.com',
+    EVENTBRITE = 'https://www.eventbrite.com',
+    ALLEVENTS = 'https://allevents.in',
+    TODAYTIX = 'https://www.todaytix.com',
+    STUBHUB = 'https://www.stubhub.com',
+    LIVENATION = 'https://www.livenation.com',
+    SEATGEEK = 'https://seatgeek.com',
+    VIVIDSEATS = 'https://www.vividseats.com'
+}
