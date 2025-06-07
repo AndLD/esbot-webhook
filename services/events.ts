@@ -5,28 +5,44 @@ import { EVENT_STATUS, IMappedEventRecord } from '../utils/interfaces/events'
 
 const logger = getLogger('services/events')
 
+const PAGE_SIZE = 10
+
 async function getEvents(
-    filters: { startDate: string; tags: string[] },
-    options?: { skip?: number }
+    filters: { startDate: string; endDate: string; tags: string[]; city: string; country: string },
+    options: { page: number }
 ) {
     try {
-        const { startDate, tags } = filters
+        const { startDate, endDate, tags, city, country } = filters
+        const skip = (options.page - 1) * PAGE_SIZE
 
+        const filter = {
+            status: EVENT_STATUS.READY,
+            'event.tags': { $in: tags.map((tag) => new RegExp(tag, 'i')) },
+            'event.startDate': {
+                $gt: startDate,
+                $lt: endDate
+            },
+            'event.messageBuild': { $exists: true },
+            'event.venue.city': city,
+            'event.venue.country': country
+        }
+
+        const total = await dbService.getDocsCountByFilter(COLLECTION.EVENTS, filter)
+        const totalPages = Math.ceil(total / PAGE_SIZE)
         const events = await dbService.getDocsByFilter<IMappedEventRecord>(
             COLLECTION.EVENTS,
+            filter,
             {
-                status: EVENT_STATUS.READY,
-                'event.tags': { $in: tags.map((tag) => new RegExp(tag, 'i')) },
-                'event.startDate': { $gt: startDate },
-                'event.messageBuild': { $exists: true }
-            },
-            { limit: 10, skip: options?.skip || 0 }
+                limit: PAGE_SIZE,
+                skip,
+                sort: { 'event.startDate': 1 }
+            }
         )
 
-        return events
+        return { events, totalPages }
     } catch (error: any) {
         logger.error(`Failed to get events: ${error.message}`)
-        return []
+        return { events: [], totalPages: 0 }
     }
 }
 

@@ -1,8 +1,13 @@
 import { Request, Response } from 'express'
-import moment from 'moment'
+import moment from 'moment-timezone'
 import { Utils } from '../utils/utils'
 import { eventService } from '../services/events'
 import { smartSenderService } from '../services/smartsender'
+import { CITIES, COUNTRIES } from '../utils/constants'
+import { ITelegramMessage } from '../utils/interfaces/telegram'
+import { getLogger } from '../utils/logger'
+
+const logger = getLogger('controllers/events')
 
 async function postEventsToSmartSender(req: Request, res: Response) {
     if (!req.body.startDate) {
@@ -13,21 +18,54 @@ async function postEventsToSmartSender(req: Request, res: Response) {
         res.status(400).json({ error: 'category is required' })
         return
     }
+    if (!req.body.contactId) {
+        res.status(400).json({ error: 'contactId is required' })
+        return
+    }
 
-    const startDate = moment(req.body.startDate || '31/01/2020', 'DD/MM/YYYY').toISOString()
+    let city = req.body.city
+    let country = req.body.country
+    let timezone = req.body.timezone
+    const page = !req.body.page || parseInt(req.body.page) < 1 ? 1 : parseInt(req.body.page)
+
+    // Los Angeles
+    if (!city || !country) {
+        city = CITIES.LOS_ANGELES
+        country = COUNTRIES.USA
+        timezone = 'America/Los_Angeles'
+    }
+
+    const baseDate = timezone
+        ? moment.tz(req.body.startDate || '31/01/2020', 'DD/MM/YYYY', timezone)
+        : moment(req.body.startDate || '31/01/2020', 'DD/MM/YYYY')
+    const startDate = baseDate.toISOString()
+    const endDate = baseDate.clone().add(1, 'day').toISOString()
+
     const tags = Utils.refineTags(req.body.category.split('-')).map((tag) =>
         tag.startsWith('#') ? tag.slice(1) : tag
     )
 
-    console.log('Debug 1', { startDate, tags })
+    logger.info('postEventsToSmartSender. Body:', req.body)
 
-    const events = await eventService.getEvents({ startDate, tags })
-    const messages = events.map((event) => {
-        return event.event.messageBuild!
-    })
-    await smartSenderService.postMessages(messages)
+    const { events, totalPages } = await eventService.getEvents(
+        { startDate, endDate, tags, city, country },
+        { page }
+    )
+    const messages: ITelegramMessage[] = events.map((event) => ({
+        imageUrl: event.event.imageUrl,
+        text: event.event.messageBuild!
+    }))
 
-    res.json(events)
+    logger.info('postEventsToSmartSender. Messages count:', messages.length)
+
+    if (messages.length) {
+        setTimeout(() => {
+            smartSenderService.postMessages(req.body.contactId, messages)
+            logger.info('postEventsToSmartSender. Messages sent')
+        }, 1000)
+    }
+
+    res.json({ events, page, totalPages })
 }
 
 export const eventController = {

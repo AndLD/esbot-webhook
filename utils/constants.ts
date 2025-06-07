@@ -24,3 +24,13 @@ export enum WEBSITES {
     SEATGEEK = 'https://seatgeek.com',
     VIVIDSEATS = 'https://www.vividseats.com'
 }
+
+export enum COUNTRIES {
+    USA = 'United States'
+}
+export const COUNTRIES_BY_CODES: Record<string, COUNTRIES> = {
+    US: COUNTRIES.USA
+}
+export enum CITIES {
+    LOS_ANGELES = 'Los Angeles'
+}
