@@ -40,3 +40,11 @@ export enum MESSAGE_FORMAT {
     MARKDOWN = 'markdown',
     TELEGRAM_MARKDOWN = 'telegram_markdown'
 }
+
+export const HOST = process.env.HOST
+
+if (!HOST) {
+    logger.error('HOST environment variable is not set')
+}
+
+export const STATIC_DIR = __dirname + (isProduction ? '/../../static' : '/../static')

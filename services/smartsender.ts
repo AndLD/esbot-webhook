@@ -13,17 +13,24 @@ async function postMessage(contactId: string, message: ITelegramMessage) {
         Authorization: `Bearer ${process.env.SMARTSENDER_API_KEY}`
     }
 
-    const data: any = {
-        type: 'text',
-        content: message.text,
-        watermark: Date.now()
-    }
-    if (message.imageUrl) {
-        // data.media = message.imageUrl
-    }
-
     try {
-        const response = await axios.post(url, data, { headers })
+        const textData: any = {
+            type: 'text',
+            content: message.text,
+            watermark: Date.now() + 100
+        }
+
+        if (message.imageUrl) {
+            const imageData = {
+                type: 'picture',
+                media: message.imageUrl,
+                watermark: Date.now()
+            }
+            await axios.post(url, imageData, { headers })
+        }
+
+        const response = await axios.post(url, textData, { headers })
+
         return response.data
     } catch (error) {
         if (axios.isAxiosError(error)) {
@@ -50,7 +57,28 @@ async function postMessages(contactId: string, messages: ITelegramMessage[]) {
     }
 }
 
+async function getSourcePlatform(contactId: string) {
+    if (!process.env.SMARTSENDER_API_KEY) {
+        throw new Error('SMARTSENDER_API_KEY is not set in environment variables')
+    }
+
+    const url = `https://api.smartsender.com/v1/contacts/${contactId}/messages?page=1&limitation=1`
+    const headers = {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${process.env.SMARTSENDER_API_KEY}`
+    }
+
+    try {
+        const response = await axios.get(url, { headers })
+        return response.data.collection[0].gate.channel.type
+    } catch (error) {
+        console.error('Error fetching source platform:', error)
+        throw error
+    }
+}
+
 export const smartSenderService = {
     postMessage,
-    postMessages
+    postMessages,
+    getSourcePlatform
 }

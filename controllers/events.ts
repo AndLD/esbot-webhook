@@ -3,13 +3,17 @@ import moment from 'moment-timezone'
 import { Utils } from '../utils/utils'
 import { eventService } from '../services/events'
 import { smartSenderService } from '../services/smartsender'
-import { CITIES, COUNTRIES, MESSAGE_FORMAT } from '../utils/constants'
-import { ITelegramMessage } from '../utils/interfaces/telegram'
+import { CITIES, COUNTRIES, HOST, MESSAGE_FORMAT } from '../utils/constants'
 import { getLogger } from '../utils/logger'
+import { imageService } from '../services/image'
 
 const logger = getLogger('controllers/events')
 
 async function postEventsToSmartSender(req: Request, res: Response) {
+    if (!HOST) {
+        res.status(500).json({ error: 'HOST environment variable is not set' })
+        return
+    }
     if (!req.body.startDate) {
         res.status(400).json({ error: 'startDate is required' })
         return
@@ -53,26 +57,29 @@ async function postEventsToSmartSender(req: Request, res: Response) {
     )
 
     if (events.length) {
-        const result = await smartSenderService.postMessage(req.body.contactId, {
-            imageUrl: null,
-            text: `Current page: ${page}. Total pages: ${totalPages}`
-        })
+        setTimeout(async () => {
+            const sourcePlatform = await smartSenderService.getSourcePlatform(req.body.contactId)
 
-        const sourcePlatform = result.gate.channel.type
-        const messageFormat = ['telegram', 'skype'].includes(sourcePlatform)
-            ? MESSAGE_FORMAT.HTML
-            : MESSAGE_FORMAT.MARKDOWN
+            const messageFormat = ['telegram', 'skype'].includes(sourcePlatform)
+                ? MESSAGE_FORMAT.HTML
+                : MESSAGE_FORMAT.MARKDOWN
 
-        const messages: ITelegramMessage[] = events.map((event) => ({
-            imageUrl: event.event.imageUrl,
-            text: event.event.messageBuild![messageFormat]
-        }))
-        logger.info(
-            `postEventsToSmartSender. Messages count: ${messages.length}. Source platform: ${sourcePlatform}. Message format: ${messageFormat}`
-        )
+            const { messages, imageFilenamesToDelete } = await eventService.convertEventsToMessages(
+                events,
+                messageFormat
+            )
 
-        smartSenderService.postMessages(req.body.contactId, messages)
-        logger.info('postEventsToSmartSender. Messages sent')
+            logger.info(
+                `postEventsToSmartSender. Messages count: ${messages.length}. Source platform: ${sourcePlatform}. Message format: ${messageFormat}`
+            )
+
+            smartSenderService.postMessages(req.body.contactId, messages).then(() => {
+                imageFilenamesToDelete.forEach((filename) => {
+                    imageService.deleteImage(filename)
+                })
+            })
+            logger.info('postEventsToSmartSender. Messages sent')
+        }, 1000)
     }
 
     res.json({ events, page, totalPages })

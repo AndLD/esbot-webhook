@@ -25,7 +25,7 @@ export function setupApp() {
     app.use(cors(corsOptions as any))
     app.use(cookieParser())
     app.use(loggerMiddleware)
-    // app.use(express.static('public'))
+    app.use(express.static('static'))
 
     app.use((err: ErrorHandler, _: Request, res: Response, next: NextFunction) => {
         handleError(err, res)
