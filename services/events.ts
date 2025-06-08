@@ -1,7 +1,10 @@
-import { COLLECTION } from '../utils/constants'
+import { COLLECTION, HOST, MESSAGE_FORMAT } from '../utils/constants'
 import { getLogger } from '../utils/logger'
 import { dbService } from './db'
 import { EVENT_STATUS, IMappedEventRecord } from '../utils/interfaces/events'
+import { ITelegramMessage } from '../utils/interfaces/telegram'
+import { Utils } from '../utils/utils'
+import { imageService } from './image'
 
 const logger = getLogger('services/events')
 
@@ -46,6 +49,39 @@ async function getEvents(
     }
 }
 
+async function convertEventsToMessages(
+    events: IMappedEventRecord[],
+    messageFormat: MESSAGE_FORMAT
+) {
+    const imageFilenamesToDelete: string[] = []
+
+    const messages: ITelegramMessage[] = await Utils.mapAsync(events, async (event) => {
+        let imageUrl = null
+        if (event.event.imageUrl) {
+            const eventId = event._id.toString()
+
+            let imageFilename = await imageService.getImageFilename(eventId)
+            if (!imageFilename) {
+                imageFilename = await imageService.saveImage(eventId, event.event.imageUrl)
+            }
+
+            if (imageFilename) {
+                imageFilenamesToDelete.push(imageFilename)
+            }
+
+            imageUrl = `${HOST}/images/${imageFilename}`
+        }
+
+        return {
+            imageUrl,
+            text: event.event.messageBuild![messageFormat]
+        }
+    })
+
+    return { messages, imageFilenamesToDelete }
+}
+
 export const eventService = {
-    getEvents
+    getEvents,
+    convertEventsToMessages
 }

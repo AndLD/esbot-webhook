@@ -1,5 +1,6 @@
 import { getLogger } from './logger'
 import { deburr } from 'lodash'
+import fs from 'fs'
 
 const logger = getLogger('utils/utils')
 
@@ -81,6 +82,25 @@ export const Utils = {
     async filterAsync<T>(arr: T[], callback: (item: T) => Promise<boolean>) {
         const results = await Promise.all(arr.map(callback))
         return arr.filter((_, index) => results[index])
+    },
+    async mapAsync<T, U>(
+        arr: T[],
+        callback: (item: T, index: number, array: T[]) => Promise<U>
+    ): Promise<U[]> {
+        return Promise.all(arr.map(callback))
+    },
+    async writeFile(filePath: string, data: string | Buffer) {
+        return new Promise((resolve, reject) => {
+            fs.writeFile(filePath, data, (err) => {
+                if (err) {
+                    logger.error(`Failed to write file ${filePath}: ${err.message}`)
+                    reject(err)
+                } else {
+                    logger.info(`File written successfully: ${filePath}`)
+                    resolve(true)
+                }
+            })
+        })
     }
 }
 

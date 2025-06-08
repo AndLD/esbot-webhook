@@ -6,6 +6,7 @@ import { dbService, mongoClient } from '../services/db'
 import { setupServer } from './server'
 import packageJson from '../package.json'
 import { environment } from '../utils/constants'
+import { imageService } from '../services/image'
 
 const logger = getLogger('setup/index')
 
@@ -15,8 +16,8 @@ let server: httpServer.Server | null = null
 export async function startApp() {
     logger.info(`${packageJson.name} ${packageJson.version}. Starting app...`)
 
+    imageService.init()
     server = setupServer()
-
     await dbService.init()
 
     server.listen(port, () => {
