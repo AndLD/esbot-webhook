@@ -34,3 +34,9 @@ export const COUNTRIES_BY_CODES: Record<string, COUNTRIES> = {
 export enum CITIES {
     LOS_ANGELES = 'Los Angeles'
 }
+
+export enum MESSAGE_FORMAT {
+    HTML = 'html',
+    MARKDOWN = 'markdown',
+    TELEGRAM_MARKDOWN = 'telegram_markdown'
+}

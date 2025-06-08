@@ -3,7 +3,7 @@ import moment from 'moment-timezone'
 import { Utils } from '../utils/utils'
 import { eventService } from '../services/events'
 import { smartSenderService } from '../services/smartsender'
-import { CITIES, COUNTRIES } from '../utils/constants'
+import { CITIES, COUNTRIES, MESSAGE_FORMAT } from '../utils/constants'
 import { ITelegramMessage } from '../utils/interfaces/telegram'
 import { getLogger } from '../utils/logger'
 
@@ -51,18 +51,28 @@ async function postEventsToSmartSender(req: Request, res: Response) {
         { startDate, endDate, tags, city, country },
         { page }
     )
-    const messages: ITelegramMessage[] = events.map((event) => ({
-        imageUrl: event.event.imageUrl,
-        text: event.event.messageBuild!
-    }))
 
-    logger.info('postEventsToSmartSender. Messages count:', messages.length)
+    if (events.length) {
+        const result = await smartSenderService.postMessage(req.body.contactId, {
+            imageUrl: null,
+            text: `Current page: ${page}. Total pages: ${totalPages}`
+        })
 
-    if (messages.length) {
-        setTimeout(() => {
-            smartSenderService.postMessages(req.body.contactId, messages)
-            logger.info('postEventsToSmartSender. Messages sent')
-        }, 1000)
+        const sourcePlatform = result.gate.channel.type
+        const messageFormat = ['telegram', 'skype'].includes(sourcePlatform)
+            ? MESSAGE_FORMAT.HTML
+            : MESSAGE_FORMAT.MARKDOWN
+
+        const messages: ITelegramMessage[] = events.map((event) => ({
+            imageUrl: event.event.imageUrl,
+            text: event.event.messageBuild![messageFormat]
+        }))
+        logger.info(
+            `postEventsToSmartSender. Messages count: ${messages.length}. Source platform: ${sourcePlatform}. Message format: ${messageFormat}`
+        )
+
+        smartSenderService.postMessages(req.body.contactId, messages)
+        logger.info('postEventsToSmartSender. Messages sent')
     }
 
     res.json({ events, page, totalPages })
