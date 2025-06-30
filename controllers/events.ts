@@ -39,11 +39,7 @@ async function postEventsToSmartSender(req: Request, res: Response) {
         timezone = 'America/Los_Angeles'
     }
 
-    const baseDate = timezone
-        ? moment.tz(req.body.startDate || '31/01/2020', 'DD/MM/YYYY', timezone)
-        : moment(req.body.startDate || '31/01/2020', 'DD/MM/YYYY')
-    const startDate = baseDate.toISOString()
-    const endDate = baseDate.clone().add(1, 'day').toISOString()
+    const { startDate, endDate } = Utils.calculateDateRange(req.body.startDate, timezone)
 
     const tags = Utils.refineTags(req.body.category.split('-')).map((tag) =>
         tag.startsWith('#') ? tag.slice(1) : tag
