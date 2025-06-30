@@ -8,15 +8,19 @@
         "pm2-staging": "pm2 startOrRestart ecosystem.config.json --env staging",
         "prod": "node ts-built/index",
         "dev": "nodemon index.ts",
-        "build": "tsc && cpx \"src/cert/*.pem\" ts-built/cert"
+        "build": "tsc && cpx \"src/cert/*.pem\" ts-built/cert",
+        "test": "jest"
     },
     "license": "ISC",
     "devDependencies": {
         "@types/cookie-parser": "^1.4.8",
         "@types/cors": "^2.8.18",
         "@types/express": "^5.0.2",
+        "@types/jest": "^30.0.0",
         "cpx": "^1.5.0",
+        "jest": "^30.0.3",
         "nodemon": "^2.0.19",
+        "ts-jest": "^29.4.0",
         "ts-node": "^10.9.1",
         "typescript": "^4.7.4"
     },

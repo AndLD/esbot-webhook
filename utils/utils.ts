@@ -1,6 +1,7 @@
 import { getLogger } from './logger'
 import { deburr } from 'lodash'
 import fs from 'fs'
+import moment from 'moment-timezone'
 
 const logger = getLogger('utils/utils')
 
@@ -101,6 +102,50 @@ export const Utils = {
                 }
             })
         })
+    },
+    calculateDateRange(
+        startDateStr: string,
+        timezone?: string
+    ): { startDate: string; endDate: string } {
+        let startDate: string
+        let endDate: string
+        const now = timezone ? moment.tz(timezone) : moment()
+
+        switch (startDateStr) {
+            case 'Today':
+                startDate = now.clone().startOf('day').toISOString()
+                endDate = now.clone().endOf('day').toISOString()
+                break
+            case 'Nearest Week':
+                startDate = now.clone().startOf('day').toISOString()
+                endDate = now.clone().add(7, 'days').endOf('day').toISOString()
+                break
+            case 'Nearest Weekends':
+                const day = now.day()
+                if (day === 6) {
+                    // Saturday
+                    startDate = now.clone().startOf('day').toISOString()
+                    endDate = now.clone().add(1, 'day').endOf('day').toISOString()
+                } else if (day === 0) {
+                    // Sunday
+                    startDate = now.clone().subtract(1, 'day').startOf('day').toISOString()
+                    endDate = now.clone().endOf('day').toISOString()
+                } else {
+                    // Weekdays
+                    const upcomingSaturday = now.clone().day(6)
+                    startDate = upcomingSaturday.clone().startOf('day').toISOString()
+                    endDate = upcomingSaturday.clone().add(1, 'day').endOf('day').toISOString()
+                }
+                break
+            default:
+                const baseDate = timezone
+                    ? moment.tz(startDateStr, 'DD/MM/YYYY', timezone)
+                    : moment(startDateStr, 'DD/MM/YYYY')
+                startDate = baseDate.clone().startOf('day').toISOString()
+                endDate = baseDate.clone().endOf('day').toISOString()
+        }
+
+        return { startDate, endDate }
     }
 }
 
