@@ -38,7 +38,7 @@ async function getEvents(
             {
                 limit: PAGE_SIZE,
                 skip,
-                sort: { 'event.startDate': 1 }
+                sort: { rating: -1, 'event.startDate': 1 }
             }
         )
 
