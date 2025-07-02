@@ -69,7 +69,7 @@ async function convertEventsToMessages(
                 imageFilenamesToDelete.push(imageFilename)
             }
 
-            imageUrl = `${HOST}/images/${imageFilename}`
+            imageUrl = `${ngrokService.getHost()}/images/${imageFilename}`
         }
 
         return {
