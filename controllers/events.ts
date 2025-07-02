@@ -1,16 +1,16 @@
 import { Request, Response } from 'express'
-import moment from 'moment-timezone'
 import { Utils } from '../utils/utils'
 import { eventService } from '../services/events'
 import { smartSenderService } from '../services/smartsender'
-import { CITIES, COUNTRIES, HOST, MESSAGE_FORMAT } from '../utils/constants'
+import { CITIES, COUNTRIES, MESSAGE_FORMAT } from '../utils/constants'
 import { getLogger } from '../utils/logger'
 import { imageService } from '../services/image'
+import { ngrokService } from '../services/ngrok'
 
 const logger = getLogger('controllers/events')
 
 async function postEventsToSmartSender(req: Request, res: Response) {
-    if (!HOST) {
+    if (!ngrokService.getHost()) {
         res.status(500).json({ error: 'HOST environment variable is not set' })
         return
     }

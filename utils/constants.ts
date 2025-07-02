@@ -6,6 +6,7 @@ export const startTimestamp = Date.now()
 
 export const environment = process.env.NODE_ENV || 'development'
 export const isProduction = environment === 'production'
+export const isSslEnabled = process.env.SSL_ENABLED === 'true'
 
 export enum COLLECTION {
     EVENTS = 'events'
@@ -39,12 +40,6 @@ export enum MESSAGE_FORMAT {
     HTML = 'html',
     MARKDOWN = 'markdown',
     TELEGRAM_MARKDOWN = 'telegram_markdown'
-}
-
-export const HOST = process.env.HOST
-
-if (!HOST) {
-    logger.error('HOST environment variable is not set')
 }
 
 export const STATIC_DIR = __dirname + (isProduction ? '/../../static' : '/../static')
