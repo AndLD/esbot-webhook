@@ -1,4 +1,4 @@
-import { COLLECTION, HOST, MESSAGE_FORMAT } from '../utils/constants'
+import { COLLECTION, MESSAGE_FORMAT } from '../utils/constants'
 import { getLogger } from '../utils/logger'
 import { dbService } from './db'
 import { EVENT_STATUS, IMappedEventRecord } from '../utils/interfaces/events'
