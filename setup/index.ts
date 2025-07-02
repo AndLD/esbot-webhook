@@ -6,8 +6,9 @@ import { getLogger } from '../utils/logger'
 import { dbService, mongoClient } from '../services/db'
 import { setupSecureServer, setupServer } from './server'
 import packageJson from '../package.json'
-import { environment } from '../utils/constants'
+import { environment, isSslEnabled } from '../utils/constants'
 import { imageService } from '../services/image'
+import { ngrokService } from '../services/ngrok'
 
 const logger = getLogger('setup/index')
 
@@ -21,16 +22,19 @@ export async function startApp() {
     logger.info(`${packageJson.name} ${packageJson.version}, env=${environment}. Starting app...`)
 
     imageService.init()
-    server = setupServer()
-    secureServer = setupSecureServer()
     await dbService.init()
-
-    secureServer.listen(httpsPort, () => {
-        logger.info(`HTTPS server has been started on ${httpsPort}`)
-    })
+    await ngrokService.init()
+    server = setupServer()
     server.listen(httpPort, () => {
         logger.info(`HTTP server has been started on ${httpPort}`)
     })
+
+    if (isSslEnabled) {
+        secureServer = setupSecureServer()
+        secureServer.listen(httpsPort, () => {
+            logger.info(`HTTPS server has been started on ${httpsPort}`)
+        })
+    }
 }
 
 export async function stopApp() {
@@ -39,4 +43,5 @@ export async function stopApp() {
     }
 
     await mongoClient.close()
+    await ngrokService.stop()
 }

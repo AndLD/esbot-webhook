@@ -4,9 +4,20 @@ import helmet from 'helmet'
 import cookieParser from 'cookie-parser'
 import { loggerMiddleware } from '../middlewares/logger'
 import { ErrorHandler, handleError } from '../middlewares/ErrorHandler'
+import { isSslEnabled } from '../utils/constants'
 
 export function setupApp() {
     const app = express()
+
+    if (isSslEnabled) {
+        // Middleware for redirecting HTTP to HTTPS
+        app.use((req, res, next) => {
+            if (req.protocol !== 'https') {
+                return res.redirect(301, `https://${req.headers.host}${req.url}`)
+            }
+            next()
+        })
+    }
 
     app.use(helmet())
     app.use(express.json({ limit: '5mb' }))
