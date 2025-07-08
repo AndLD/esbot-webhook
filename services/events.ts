@@ -21,7 +21,11 @@ async function getEvents(
 
         const filter = {
             status: EVENT_STATUS.READY,
-            'event.tags': { $in: [tags[1]].map((tag) => new RegExp(tag, 'i')) },
+            'event.tags': {
+                $in: [tags[1].toLowerCase() === 'more' ? tags[0] : tags[1]].map(
+                    (tag) => new RegExp(tag, 'i')
+                )
+            },
             'event.startDate': {
                 $gte: startDate,
                 $lte: endDate

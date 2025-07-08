@@ -22,6 +22,11 @@ async function postEventsToSmartSender(req: Request, res: Response) {
         res.status(400).json({ error: 'category is required' })
         return
     }
+    const rawTags = req.body.category.split('-')
+    if (rawTags.length < 2) {
+        res.status(400).json({ error: 'category is not valid' })
+        return
+    }
     if (!req.body.contactId) {
         res.status(400).json({ error: 'contactId is required' })
         return
@@ -41,9 +46,7 @@ async function postEventsToSmartSender(req: Request, res: Response) {
 
     const { startDate, endDate } = Utils.calculateDateRange(req.body.startDate, timezone)
 
-    const tags = Utils.refineTags(req.body.category.split('-')).map((tag) =>
-        tag.startsWith('#') ? tag.slice(1) : tag
-    )
+    const tags = Utils.refineTags(rawTags).map((tag) => (tag.startsWith('#') ? tag.slice(1) : tag))
 
     logger.info('postEventsToSmartSender. Body:', req.body)
 
