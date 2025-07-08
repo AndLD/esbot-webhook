@@ -139,8 +139,8 @@ export const Utils = {
                 break
             default:
                 const baseDate = timezone
-                    ? moment.tz(startDateStr, 'DD/MM/YYYY', timezone)
-                    : moment(startDateStr, 'DD/MM/YYYY')
+                    ? moment.tz(startDateStr, 'MM/DD/YYYY', timezone)
+                    : moment(startDateStr, 'MM/DD/YYYY')
                 startDate = baseDate.clone().startOf('day').toISOString()
                 endDate = baseDate.clone().endOf('day').toISOString()
         }

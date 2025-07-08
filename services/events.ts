@@ -21,15 +21,21 @@ async function getEvents(
 
         const filter = {
             status: EVENT_STATUS.READY,
-            'event.tags': { $in: tags.map((tag) => new RegExp(tag, 'i')) },
+            'event.tags': {
+                $in: [tags[1].toLowerCase() === 'more' ? tags[0] : tags[1]].map(
+                    (tag) => new RegExp(tag, 'i')
+                )
+            },
             'event.startDate': {
-                $gt: startDate,
-                $lt: endDate
+                $gte: startDate,
+                $lte: endDate
             },
             'event.messageBuild': { $exists: true },
             'event.venue.city': city,
             'event.venue.country': country
         }
+
+        logger.debug('Query filter:', filter)
 
         const total = await dbService.getDocsCountByFilter(COLLECTION.EVENTS, filter)
         const totalPages = Math.ceil(total / PAGE_SIZE)
