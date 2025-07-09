@@ -16,6 +16,7 @@ export interface IMappedEventRecord {
     postedAt?: number
     error?: string
     status: EVENT_STATUS
+    validationReasons?: string[]
     rating: number
 }
 
@@ -29,6 +30,7 @@ export interface IMappedEvent {
     endDate: string | null
     category: string | string[] | null
     tags: string[] | null
+    initialTags?: string[] | null
     isTagsFromAi?: boolean
     venue: {
         title: string | null
