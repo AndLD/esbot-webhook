@@ -2,6 +2,7 @@ import { getLogger } from './logger'
 import { deburr } from 'lodash'
 import fs from 'fs'
 import moment from 'moment-timezone'
+import { MESSAGE_FORMAT } from './constants'
 
 const logger = getLogger('utils/utils')
 
@@ -15,11 +16,19 @@ export const Utils = {
     escapeSpecialChars(str: string) {
         return deburr(str)
     },
-    escapeTitle(str: string) {
-        return Utils.escapeText(str).replace(/([()[]])/g, '\\$1')
+    escapeTitle(str: string, format: MESSAGE_FORMAT) {
+        return Utils.escapeDots(Utils.escapeText(str).replace(/([()[]])/g, '\\$1'), format)
     },
     escapeText(str: string) {
         return Utils.escapeSpecialChars(str.replace(/([_`~])/g, '\\$1').replace(/\*/g, ''))
+    },
+    escapeDots(str: string, format: MESSAGE_FORMAT) {
+        // Escape all dots with a backslash (for Markdown/Telegram)
+        if (format === MESSAGE_FORMAT.MARKDOWN || format === MESSAGE_FORMAT.TELEGRAM_MARKDOWN) {
+            return str.replace(/\./g, '\u200B.')
+        }
+
+        return str
     },
     escapeTags(tags: string[]) {
         if (!tags || !tags.length) {
@@ -36,14 +45,14 @@ export const Utils = {
                         }
 
                         const unified = Utils.escapeSpecialChars(
-                            item.replace(/([_`~\s.,!?\-])/g, '')
+                            item.replace(/([_`~\s.,!?’\-])/g, '')
                         ).toLowerCase()
 
                         if (unified.length === 3) {
                             return unified.replace('&', '')
                         }
 
-                        return unified.split('&')
+                        return unified.replace('&', 'n')
                     })
                     .flat()
                     .filter((item) => item)
@@ -54,21 +63,55 @@ export const Utils = {
         )
     },
     refineTags(tags: string[]) {
-        const escapedTags = Utils.escapeTags(tags)
+        let escapedTags = Utils.escapeTags(tags)
+
+        escapedTags = Array.from(
+            new Set(
+                escapedTags.map((tag) => {
+                    if (tag === '#sports') {
+                        return '#sport'
+                    }
+                    if (tag === '#music' || tag === '#concert') {
+                        return '#concerts'
+                    }
+                    if (tag === '#partys') {
+                        return '#party'
+                    }
+                    if (tag === '#rnb') {
+                        return '#rb'
+                    }
+
+                    return tag
+                })
+            )
+        )
+
+        const originalTags = new Set(escapedTags)
 
         // Add category tag if any of its subcategories is present in the tags
         for (const [categoryTag, subcategories] of Object.entries(CATEGORIES)) {
-            if (!escapedTags.includes(categoryTag)) {
-                for (const triggers of Object.values(subcategories)) {
-                    if (triggers.some((trigger) => escapedTags.includes(trigger))) {
+            for (const [subcategoryTag, triggers] of Object.entries(subcategories)) {
+                const allPossibleTriggers = [subcategoryTag, ...triggers]
+                let isMatch = false
+                for (const trigger of allPossibleTriggers) {
+                    if (originalTags.has(trigger) && !OVERLAPPED_TAGS.has(trigger)) {
+                        isMatch = true
+                        break // Found a match for this subcategory, no need to check other triggers
+                    }
+                }
+
+                if (isMatch) {
+                    if (!escapedTags.includes(subcategoryTag)) {
+                        escapedTags.unshift(subcategoryTag)
+                    }
+                    if (!escapedTags.includes(categoryTag)) {
                         escapedTags.unshift(categoryTag)
-                        break
                     }
                 }
             }
         }
 
-        return escapedTags
+        return Array.from(new Set(escapedTags))
     },
     isDigit(char: string) {
         return /^[0-9]$/.test(char)
@@ -139,17 +182,97 @@ export const Utils = {
                 break
             default:
                 const baseDate = timezone
-                    ? moment.tz(startDateStr, 'MM/DD/YYYY', timezone)
-                    : moment(startDateStr, 'MM/DD/YYYY')
+                    ? moment.tz(startDateStr, 'DD/MM/YYYY', timezone)
+                    : moment(startDateStr, 'DD/MM/YYYY')
                 startDate = baseDate.clone().startOf('day').toISOString()
                 endDate = baseDate.clone().endOf('day').toISOString()
         }
 
         return { startDate, endDate }
+    },
+    // Escape category tags and trigger tags
+    escapeCategoryAndTriggerTags(RAW_CATEGORIES: Record<string, Record<string, Array<string>>>) {
+        const escapedCategories: Record<string, Record<string, string[]>> = {}
+        for (const [category, subcategories] of Object.entries(RAW_CATEGORIES)) {
+            const escapedCategory = Utils.escapeTags([category])[0]
+            escapedCategories[escapedCategory] = {}
+            for (const [subcategory, triggers] of Object.entries(subcategories)) {
+                const escapedSubcategory = Utils.escapeTags([subcategory])[0]
+                escapedCategories[escapedCategory][escapedSubcategory] = Utils.escapeTags(triggers)
+            }
+        }
+        return escapedCategories
     }
 }
 
-const CATEGORIES = (() => {
+// Not for search categories, just for definitions
+export const NOT_USED_CATEGORIES = (() => {
+    const RAW_NOT_USED_CATEGORIES = {
+        Business: {
+            professional: [
+                'professional',
+                'business',
+                'career',
+                'finance',
+                'technology',
+                'realestate',
+                'ai',
+                'wts',
+                'marketing',
+                'networking',
+                // 'meetup',
+                'industryevent'
+            ],
+            education: ['highschool', 'schoolactivities']
+        },
+        Religion: {
+            spirituality: [
+                'religion',
+                'spirituality',
+                'mystic',
+                'easternreligion',
+                'christianity',
+                'church',
+                'religious'
+            ]
+        },
+        Dating: {
+            singles: [
+                'singles',
+                'home',
+                'lifestyle',
+                'singlesevents',
+                'speeddating',
+                'speeddate',
+                'speeddatingevents'
+            ]
+        }
+        // TODO: Remove?
+        // Charity: {
+        //     pets: ['pets', 'animalwelfare', 'animalrescue', 'animalshelter', 'animaladoption']
+        // },
+        // Party: {
+        //     party: ['poolparty', 'poolparties', 'whiteparty', 'birthdayparty']
+        // },
+        // Food: {
+        //     food: ['food', 'drink', 'pasta', 'wine', 'foodanddrink']
+        // }
+    }
+
+    return Utils.escapeCategoryAndTriggerTags(RAW_NOT_USED_CATEGORIES)
+})()
+export const ALL_NOT_USED_TAGS = (() => {
+    const allTags: string[] = []
+    for (const category in NOT_USED_CATEGORIES) {
+        allTags.push(category)
+        for (const subcategory in NOT_USED_CATEGORIES[category]) {
+            allTags.push(subcategory)
+            allTags.push(...NOT_USED_CATEGORIES[category][subcategory])
+        }
+    }
+    return [...new Set(allTags)]
+})()
+export const CATEGORIES_WITHOUT_NOT_USED_CATEGORIES = (() => {
     const RAW_CATEGORIES = {
         Concerts: {
             Rock: [
@@ -187,7 +310,18 @@ const CATEGORIES = (() => {
             ],
             Jazz: ['jazz', 'live jazz', 'bebop', 'smooth jazz', 'blues'],
             Indie: ['indie', 'indie rock', 'indie pop', 'alternative pop'],
-            Latin: ['latin', 'reggaeton', 'salsa', 'bachata', 'cumbia', 'merengue', 'latin pop'],
+            Latin: [
+                'latin',
+                'reggaeton',
+                'salsa',
+                'bachata',
+                'cumbia',
+                'merengue',
+                'latin pop',
+                // Items added later:
+                'latino',
+                'afro-latino'
+            ],
             'World Music': [
                 'world music',
                 'global sounds',
@@ -196,8 +330,131 @@ const CATEGORIES = (() => {
                 'ethnic music',
                 'traditional music',
                 'folklore',
-                'heritage music'
+                'heritage music',
+                // Items added later:
+                'indianmusic'
             ]
+        },
+        Party: {
+            House: [
+                'house',
+                'deep house',
+                'tech house',
+                'funky house',
+                'progressive house',
+                'chicago house',
+                'groove',
+                'sunset session'
+            ],
+            Techno: [
+                'techno',
+                'minimal techno',
+                'hard techno',
+                'warehouse',
+                'acid',
+                'modular',
+                'industrial',
+                'berghain-style',
+                'darkroom',
+                'underground rave'
+            ],
+            Electronica: [
+                'electronica',
+                'synth',
+                'idm',
+                'downtempo',
+                'ambient',
+                'experimental',
+                // Items added later:
+                'electronicmusic',
+                'edm',
+                'electro'
+            ],
+            Afrobeat: [
+                'afrobeat',
+                'afrobeats',
+                'afro house',
+                'amapiano',
+                'afrofusion',
+                'afro rhythms'
+            ],
+            Latin: [
+                'reggaeton',
+                'salsa',
+                'bachata',
+                'latin night',
+                'cumbia',
+                'mambo',
+                'latin vibes',
+                'spanish music'
+            ],
+            'Hip-Hop': [
+                'hip-hop',
+                'rap',
+                'trap',
+                'old school',
+                'new school',
+                'freestyle',
+                'drill',
+                'R&B'
+            ],
+            // TODO: Tag starting with digits not accepted
+            // '80s–00s': [
+            'retro night': [
+                '80s',
+                '90s',
+                '2000s',
+                'throwback',
+                'retro night',
+                'nostalgia party',
+                'y2k'
+            ],
+            Disco: ['disco', 'funk', 'boogie', 'nu-disco', 'groovy'],
+            'LGBTQ+': [
+                'queer',
+                'lgbtq',
+                'drag',
+                'vogue',
+                'pride party',
+                // Items added later:
+                'lgbt'
+            ],
+            'Scenic Parties': [
+                'rooftop',
+                'pool party',
+                'villa',
+                'mansion',
+                'private party',
+                'invite only',
+                'sunset view',
+                'backyard'
+            ]
+        },
+        Festivals: {
+            Dance: ['dance festival', 'edm festival', 'music fest', 'open air'],
+            Food: [
+                'food festival',
+                'street food festival',
+                'bbq fest',
+                'brunch fest',
+                'taco fest',
+                'noodle fest'
+            ],
+            Film: [
+                'film festival',
+                'movie festival',
+                'animation festival',
+                'short films festival',
+                // Items added later:
+                'movie',
+                'filmmedia',
+                'screening',
+                'nightmares',
+                'tv'
+            ],
+            Art: ['art festival', 'art fair', 'live painting', 'mural festival'],
+            'Beer & Wine': ['beer fest', 'wine fest', 'craft beer fest'],
+            Cars: ['car show', 'car festival', 'auto expo', 'drift event']
         },
         Sport: {
             Basketball: [
@@ -216,7 +473,19 @@ const CATEGORIES = (() => {
             Soccer: ['football match', 'mls', 'lafc', 'fifa', 'world cup', 'soccer game'],
             Football: ['football', 'nfl', 'college football', 'super bowl', 'high school football'],
             Tennis: ['tennis', 'serve', 'match point', 'racket'],
-            MMA: ['mma', 'ufc', 'mixed martial arts', 'fight night'],
+            'Combat Sports': ['mma', 'ufc', 'mixed martial arts', 'fight night'],
+            Running: [
+                'marathon',
+                '5k',
+                '10k',
+                'half marathon',
+                'trail run',
+                'city run',
+                'fun run',
+                'charity run',
+                'run club',
+                'night run'
+            ],
             'Car Racing': [
                 'car racing',
                 'drift',
@@ -228,18 +497,9 @@ const CATEGORIES = (() => {
                 'motorsport',
                 'street race'
             ],
-            'Running Events': [
-                'marathon',
-                '5k',
-                '10k',
-                'half marathon',
-                'trail run',
-                'city run',
-                'fun run',
-                'charity run',
-                'run club',
-                'night run'
-            ]
+            // Items added later:
+            Horses: ['horses', 'horse', 'horsebackriding'],
+            Baseball: ['baseball']
         },
         Theater: {
             Spectacle: ['spectacle', 'immersive show', 'large-scale', 'theatrical experience'],
@@ -260,15 +520,17 @@ const CATEGORIES = (() => {
                 'choreography',
                 'musical number'
             ],
-            Magic: [
-                'magic',
-                'illusionist',
-                'magician',
-                'escape act',
-                'card tricks',
-                'magic show',
-                'hypnosis'
-            ],
+            'Stand-up': ['stand-up', 'comedy', 'open mic', 'comic', 'comedian', 'comedy night'],
+            // TODO: Include into More subcategory
+            // Magic: [
+            //     'magic',
+            //     'illusionist',
+            //     'magician',
+            //     'escape act',
+            //     'card tricks',
+            //     'magic show',
+            //     'hypnosis'
+            // ],
             Circus: ['circus', 'acrobats', 'clown', 'ringmaster', 'juggling', 'trapeze', 'cirque'],
             Ballet: ['ballet', 'choreography', 'classical dance', 'ensemble'],
             Opera: [
@@ -281,19 +543,9 @@ const CATEGORIES = (() => {
                 'overture',
                 'philharmonic',
                 'classical vocals'
-            ],
-            'Stand-up': ['stand-up', 'comedy', 'open mic', 'comic', 'comedian', 'comedy night']
+            ]
         },
         Art: {
-            'Gallery Openings': [
-                'gallery opening',
-                'vernissage',
-                'new exhibit',
-                'art show',
-                'artist reception',
-                'gallery night'
-            ],
-            'Art Fairs': ['art fair', 'art expo', 'artist booths', 'art market', 'popup fair'],
             Museums: [
                 'museum',
                 'exhibition',
@@ -305,6 +557,15 @@ const CATEGORIES = (() => {
                 'museum night',
                 'free museum day'
             ],
+            'Gallery Openings': [
+                'gallery opening',
+                'vernissage',
+                'new exhibit',
+                'art show',
+                'artist reception',
+                'gallery night'
+            ],
+            'Art Fairs': ['art fair', 'art expo', 'artist booths', 'art market', 'popup fair'],
             Installations: ['installation', 'immersive', 'light art'],
             'Street Art': ['street art', 'mural', 'graffiti', 'live painting'],
             Talks: [
@@ -315,7 +576,8 @@ const CATEGORIES = (() => {
                 'moderated talk',
                 'keynote speaker'
             ],
-            'Performance Art': ['performance art', 'live act'],
+            // TODO: Include into More subcategory
+            // 'Performance Art': ['performance art', 'live act'],
             Workshops: [
                 'art workshop',
                 'painting class',
@@ -323,7 +585,9 @@ const CATEGORIES = (() => {
                 'ceramics',
                 'creative class',
                 'printmaking'
-            ]
+            ],
+            // Items added later:
+            books: ['author', 'authors', 'authortalks', 'booksigning', 'bookevents', 'romance']
         },
         Family: {
             'Holiday Specials': [
@@ -360,24 +624,70 @@ const CATEGORIES = (() => {
             ],
             'Science Events': ['science event', 'science center', 'kids lab', 'discovery center'],
             'Outdoor Games': ['outdoor games', 'relay', 'family picnic'],
-            'Craft Workshops': ['craft workshop', 'arts & crafts', 'kids art', 'family art']
+            'Craft Workshops': ['craft workshop', 'arts & crafts', 'kids art', 'family art'],
+            Circus: []
         }
     }
 
-    // Escape category tags and trigger tags
-    const escapedCategories: Record<string, Record<string, string[]>> = {}
-    for (const [category, subcategories] of Object.entries(RAW_CATEGORIES)) {
-        const escapedCategory = Utils.escapeTags([category])[0]
-        escapedCategories[escapedCategory] = {}
-        for (const [subcategory, triggers] of Object.entries(subcategories)) {
-            const escapedSubcategory = Utils.escapeTags([subcategory])[0]
-            escapedCategories[escapedCategory][escapedSubcategory] = Utils.escapeTags(triggers)
-        }
-    }
-    return escapedCategories
+    return Utils.escapeCategoryAndTriggerTags(RAW_CATEGORIES)
 })()
+export const CATEGORIES = (() => {
+    return {
+        ...CATEGORIES_WITHOUT_NOT_USED_CATEGORIES,
+        ...NOT_USED_CATEGORIES
+    }
+})()
+export const ALL_AVAILABLE_TAGS = (() => {
+    const allTags: string[] = []
+    for (const category in CATEGORIES) {
+        allTags.push(category)
+        for (const subcategory in CATEGORIES[category]) {
+            allTags.push(subcategory)
+            allTags.push(...CATEGORIES[category][subcategory])
+        }
+    }
+    return [...new Set(allTags)]
+})()
+export const OVERLAPPED_TAGS = (() => {
+    const tagToCategories = new Map<string, Set<string>>()
 
-export const SUBCATEGORIES = Object.entries(CATEGORIES).flatMap(([category, subcategories]) => [
-    category,
-    ...Object.keys(subcategories)
-])
+    for (const categoryTag in CATEGORIES) {
+        for (const subcategoryTag in CATEGORIES[categoryTag]) {
+            const triggers = [subcategoryTag, ...CATEGORIES[categoryTag][subcategoryTag]]
+            for (const trigger of triggers) {
+                if (!tagToCategories.has(trigger)) {
+                    tagToCategories.set(trigger, new Set<string>())
+                }
+                tagToCategories.get(trigger)!.add(categoryTag)
+            }
+        }
+    }
+
+    const overlapped = new Set<string>()
+    for (const [tag, categories] of tagToCategories.entries()) {
+        if (categories.size > 1) {
+            overlapped.add(tag)
+        }
+    }
+    return overlapped
+})()
+export const CATEGORIES_SUBCATEGORIES = (() => {
+    const result: Record<string, string[]> = {}
+
+    for (const category in CATEGORIES) {
+        result[category] = Object.keys(CATEGORIES[category])
+    }
+
+    return result
+})()
+export const SUBCATEGORIES_CATEGORIES = (() => {
+    const result: Record<string, string> = {}
+
+    for (const category in CATEGORIES) {
+        for (const subcategory in CATEGORIES[category]) {
+            result[subcategory] = category
+        }
+    }
+
+    return result
+})()
