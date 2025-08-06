@@ -6,6 +6,7 @@ export const startTimestamp = Date.now()
 
 export const environment = process.env.NODE_ENV || 'development'
 export const isProduction = environment === 'production'
+export const isStaging = environment === 'staging'
 export const isSslEnabled = process.env.SSL_ENABLED === 'true'
 
 export enum COLLECTION {
@@ -42,4 +43,4 @@ export enum MESSAGE_FORMAT {
     TELEGRAM_MARKDOWN = 'telegram_markdown'
 }
 
-export const STATIC_DIR = __dirname + (isProduction ? '/../../static' : '/../static')
+export const STATIC_DIR = __dirname + (isProduction || isStaging ? '/../../static' : '/../static')
