@@ -22,9 +22,7 @@ async function getEvents(
         const filter = {
             status: EVENT_STATUS.READY,
             'event.tags': {
-                $all: (tags[1].toLowerCase() === 'more' ? tags : [tags[1]]).map(
-                    (tag) => new RegExp(tag, 'i')
-                )
+                $all: tags[1].toLowerCase() === 'more' ? tags : [tags[1]]
             },
             'event.startDate': {
                 $gte: startDate,
