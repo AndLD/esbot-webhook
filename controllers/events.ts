@@ -22,7 +22,7 @@ async function postEventsToSmartSender(req: Request, res: Response) {
         res.status(400).json({ error: 'category is required' })
         return
     }
-    const rawTags = req.body.category.split('-')
+    const rawTags = req.body.category.split(' - ')
     if (rawTags.length < 2) {
         res.status(400).json({ error: 'category is not valid' })
         return
