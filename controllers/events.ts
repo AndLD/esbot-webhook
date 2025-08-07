@@ -46,9 +46,7 @@ async function postEventsToSmartSender(req: Request, res: Response) {
 
     const { startDate, endDate } = Utils.calculateDateRange(req.body.startDate, timezone)
 
-    const tags = Utils.refineTags(rawTags).map((tag) =>
-        (!tag.startsWith('#') ? '#' + tag : tag).toLowerCase()
-    )
+    const tags = Utils.escapeTags(rawTags)
 
     logger.info('postEventsToSmartSender. Body:', req.body)
 
