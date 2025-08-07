@@ -7,6 +7,57 @@ import { MESSAGE_FORMAT } from './constants'
 const logger = getLogger('utils/utils')
 
 export const Utils = {
+    // Format to local "Month DD, YYYY"
+    formatDateRedeable(dateStr: string, options: Intl.DateTimeFormatOptions = {}): string {
+        const date = new Date(dateStr)
+        return date.toLocaleDateString('en-US', {
+            timeZone: 'America/Los_Angeles',
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric',
+            ...options
+        })
+    },
+    // Format to local "YYYY-MM-DD"
+    formatDateShort(dateStr: string): string {
+        return moment.tz(dateStr, 'America/Los_Angeles').format('YYYY-MM-DD')
+    },
+    // Format to local "YYYY-MM-DD HH:mm"
+    formatDateSplitted(dateStr: string): string {
+        return moment.tz(dateStr, 'America/Los_Angeles').format('YYYY-MM-DD HH:mm')
+    },
+    // Format to UTC "YYYY-MM-DD"
+    formatDateShortUTC(dateStr: string): string {
+        return new Date(dateStr).toISOString().split('T')[0]
+    },
+    // Format to "HH:MM AM/PM"
+    formatTime(dateStr: string) {
+        const date = new Date(dateStr)
+        return date.toLocaleTimeString('en-US', {
+            timeZone: 'America/Los_Angeles',
+            hour: '2-digit',
+            minute: '2-digit'
+        })
+    },
+    // Format dateStr and timeStr to ISO
+    formatDateAndTimeToISOString(dateStr: string, timeStr: string, timezone: string) {
+        return moment.tz(`${dateStr} ${timeStr}`, 'YYYY-MM-DD HH:mm', timezone).toISOString()
+    },
+    // Format local date YYYY-MM-DD to ISO
+    formatDateShortToISOString(dateStr: string) {
+        return moment.tz(dateStr, 'YYYY-MM-DD', 'America/Los_Angeles').toISOString()
+    },
+    // Format ISO to local "YYYY-MM-DDTHH:mm:ss"
+    formatDateISOToLocal(dateStr: string, timezone: string) {
+        return moment.tz(dateStr, timezone).format('YYYY-MM-DDTHH:mm:ss')
+    },
+    getDateRange(yearsBetween = 3) {
+        const from = new Date().toISOString()
+        const toDate = new Date(from)
+        toDate.setFullYear(toDate.getFullYear() + yearsBetween)
+        const to = toDate.toISOString()
+        return { from, to }
+    },
     sleep(ms: number) {
         return new Promise((res) => setTimeout(res, ms))
     },
@@ -35,15 +86,10 @@ export const Utils = {
             return []
         }
 
-        return Array.from(
+        let escapedTags = Array.from(
             new Set(
                 tags
                     .map((item) => {
-                        // Skip tag which starts with number
-                        if (Utils.isDigit(item[0])) {
-                            return ''
-                        }
-
                         const unified = Utils.escapeSpecialChars(
                             item.replace(/([_`~\s.,!?’\-])/g, '')
                         ).toLowerCase()
@@ -61,10 +107,8 @@ export const Utils = {
                     .map((item) => (item.startsWith('#') ? item : `#${item}`))
             )
         )
-    },
-    refineTags(tags: string[]) {
-        let escapedTags = Utils.escapeTags(tags)
 
+        // Replace particular tags
         escapedTags = Array.from(
             new Set(
                 escapedTags.map((tag) => {
@@ -80,48 +124,75 @@ export const Utils = {
                     if (tag === '#rnb') {
                         return '#rb'
                     }
+                    if (tag === '#festival') {
+                        return '#festivals'
+                    }
+                    if (tag === '#theatre') {
+                        return '#theater'
+                    }
 
                     return tag
                 })
             )
         )
 
-        const originalTags = new Set(escapedTags)
+        return escapedTags
+    },
+    refineTags(tags: string[] | null, eventTextToParseTags?: string) {
+        const escapedTags = Utils.escapeTags(tags || [])
 
-        // Add category tag if any of its subcategories is present in the tags
-        for (const [categoryTag, subcategories] of Object.entries(CATEGORIES)) {
-            for (const [subcategoryTag, triggers] of Object.entries(subcategories)) {
-                const allPossibleTriggers = [subcategoryTag, ...triggers]
-                let isMatch = false
-                for (const trigger of allPossibleTriggers) {
-                    if (originalTags.has(trigger) && !OVERLAPPED_TAGS.has(trigger)) {
-                        isMatch = true
-                        break // Found a match for this subcategory, no need to check other triggers
+        const processTags = (tagsToProcess: string[], currentTags: string[]) => {
+            for (const [categoryTag, subcategories] of Object.entries(CATEGORIES)) {
+                let categoryShouldBeAdded = tagsToProcess.includes(categoryTag)
+
+                for (const [subcategoryTag, triggers] of Object.entries(subcategories)) {
+                    const allPossibleTriggers = [subcategoryTag, ...triggers]
+                    let subcategoryFound = false
+                    for (const trigger of allPossibleTriggers) {
+                        if (tagsToProcess.includes(trigger) && !OVERLAPPED_TAGS.has(trigger)) {
+                            subcategoryFound = true
+                            break
+                        }
+                    }
+
+                    if (subcategoryFound) {
+                        if (!currentTags.includes(subcategoryTag)) {
+                            currentTags.unshift(subcategoryTag)
+                        }
+                        categoryShouldBeAdded = true
                     }
                 }
 
-                if (isMatch) {
-                    if (!escapedTags.includes(subcategoryTag)) {
-                        escapedTags.unshift(subcategoryTag)
-                    }
-                    if (!escapedTags.includes(categoryTag)) {
-                        escapedTags.unshift(categoryTag)
-                    }
+                if (categoryShouldBeAdded && !currentTags.includes(categoryTag)) {
+                    currentTags.unshift(categoryTag)
                 }
             }
         }
 
+        if (tags) {
+            processTags(escapedTags, escapedTags)
+        }
+
+        if (eventTextToParseTags) {
+            const eventTextTags = Utils.escapeTags(eventTextToParseTags.split(' '))
+            processTags(eventTextTags, escapedTags)
+        }
+
         return Array.from(new Set(escapedTags))
     },
-    isDigit(char: string) {
-        return /^[0-9]$/.test(char)
-    },
-    chunkArray<T>(array: T[], chunkSize: number): T[][] {
-        const chunks: T[][] = []
-        for (let i = 0; i < array.length; i += chunkSize) {
-            chunks.push(array.slice(i, i + chunkSize))
+    getAllTagFields(tags: string[] | null | undefined, eventTextToParseTags: string) {
+        const initialTags = tags ? Utils.escapeTags(tags) : null
+        const processedTags = Utils.refineTags(initialTags, eventTextToParseTags)
+
+        const result = {
+            initialTags,
+            processedTags,
+            tags: processedTags
         }
-        return chunks
+
+        logger.debug(`getAllTagFields result: ${JSON.stringify(result)}`)
+
+        return result
     },
     async filterAsync<T>(arr: T[], callback: (item: T) => Promise<boolean>) {
         const results = await Promise.all(arr.map(callback))
@@ -239,13 +310,15 @@ export const NOT_USED_CATEGORIES = (() => {
         Dating: {
             singles: [
                 'singles',
-                'home',
                 'lifestyle',
                 'singlesevents',
                 'speeddating',
                 'speeddate',
                 'speeddatingevents'
             ]
+        },
+        Film: {
+            cinema: ['movie', 'filmmedia', 'screening', 'nightmares', 'tv']
         }
         // TODO: Remove?
         // Charity: {
@@ -398,9 +471,7 @@ export const CATEGORIES_WITHOUT_NOT_USED_CATEGORIES = (() => {
                 'drill',
                 'R&B'
             ],
-            // TODO: Tag starting with digits not accepted
-            // '80s–00s': [
-            'retro night': [
+            '80s–00s': [
                 '80s',
                 '90s',
                 '2000s',
@@ -410,9 +481,9 @@ export const CATEGORIES_WITHOUT_NOT_USED_CATEGORIES = (() => {
                 'y2k'
             ],
             Disco: ['disco', 'funk', 'boogie', 'nu-disco', 'groovy'],
-            'LGBTQ+': [
+            LGBTQ: [
                 'queer',
-                'lgbtq',
+                'lgbtq+',
                 'drag',
                 'vogue',
                 'pride party',
@@ -440,19 +511,8 @@ export const CATEGORIES_WITHOUT_NOT_USED_CATEGORIES = (() => {
                 'taco fest',
                 'noodle fest'
             ],
-            Film: [
-                'film festival',
-                'movie festival',
-                'animation festival',
-                'short films festival',
-                // Items added later:
-                'movie',
-                'filmmedia',
-                'screening',
-                'nightmares',
-                'tv'
-            ],
-            Art: ['art festival', 'art fair', 'live painting', 'mural festival'],
+            'film festival': ['movie festival', 'animation festival', 'short films festival'],
+            'art festival': ['art fair', 'live painting', 'mural festival'], // Subcategory name: "Art" -> "art festival"
             'Beer & Wine': ['beer fest', 'wine fest', 'craft beer fest'],
             Cars: ['car show', 'car festival', 'auto expo', 'drift event']
         },
@@ -468,7 +528,9 @@ export const CATEGORIES_WITHOUT_NOT_USED_CATEGORIES = (() => {
                 'basket',
                 'court',
                 'slam dunk',
-                'pickup'
+                'pickup',
+                // Items added later:
+                'wnba'
             ],
             Soccer: ['football match', 'mls', 'lafc', 'fifa', 'world cup', 'soccer game'],
             Football: ['football', 'nfl', 'college football', 'super bowl', 'high school football'],
