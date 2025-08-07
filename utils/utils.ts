@@ -91,7 +91,7 @@ export const Utils = {
                 tags
                     .map((item) => {
                         const unified = Utils.escapeSpecialChars(
-                            item.replace(/([_`~\s.,!?’\-])/g, '')
+                            item.replace(/([_`~\s.,!?’'\-])/g, '')
                         ).toLowerCase()
 
                         if (unified.length === 3) {
