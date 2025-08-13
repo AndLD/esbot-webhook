@@ -95,8 +95,22 @@ function handleRedirect(req: Request, res: Response) {
 
     const decodedUrl = decodeURIComponent(originalUrl as string)
 
-    res.setHeader('ngrok-skip-browser-warning', '1')
-    res.redirect(decodedUrl)
+    const html = `
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <title>Redirecting...</title>
+            <script>
+            window.location.href = "${decodedUrl}";
+            </script>
+        </head>
+        <body>
+            <p>Redirecting to ${decodedUrl}...</p>
+        </body>
+        </html>
+    `
+
+    res.send(html)
 }
 
 export const eventController = {
