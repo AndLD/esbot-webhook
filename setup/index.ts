@@ -23,7 +23,7 @@ export async function startApp() {
 
     imageService.init()
     await dbService.init()
-    await ngrokService.init()
+    // await ngrokService.init()
     server = setupServer()
     server.listen(httpPort, () => {
         logger.info(`HTTP server has been started on ${httpPort}`)

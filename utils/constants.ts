@@ -44,3 +44,5 @@ export enum MESSAGE_FORMAT {
 }
 
 export const STATIC_DIR = __dirname + (isProduction || isStaging ? '/../../static' : '/../static')
+
+export const WEBHOOK_BASE_URL = process.env.HOST

@@ -2,7 +2,7 @@ import { getLogger } from './logger'
 import { deburr } from 'lodash'
 import fs from 'fs'
 import moment from 'moment-timezone'
-import { MESSAGE_FORMAT } from './constants'
+import { MESSAGE_FORMAT, WEBHOOK_BASE_URL } from './constants'
 
 const logger = getLogger('utils/utils')
 
@@ -179,6 +179,17 @@ export const Utils = {
         }
 
         return Array.from(new Set(escapedTags))
+    },
+    fillMessageTemplate(messageTemplate: string, eventId: string, contactId?: string): string {
+        const result = messageTemplate
+            .replace(/{{WEBHOOK_BASE_URL}}/g, WEBHOOK_BASE_URL || '')
+            .replace(/{{EVENT_ID}}/g, eventId)
+
+        if (contactId) {
+            return result.replace(/{{CONTACT_ID}}/g, contactId)
+        } else {
+            return result.replace(/&contactId={{CONTACT_ID}}/g, '')
+        }
     },
     getAllTagFields(tags: string[] | null | undefined, eventTextToParseTags: string) {
         const initialTags = tags ? Utils.escapeTags(tags) : null

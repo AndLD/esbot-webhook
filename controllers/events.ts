@@ -35,6 +35,7 @@ async function postEventsToSmartSender(req: Request, res: Response) {
     let city = req.body.city
     let country = req.body.country
     let timezone = req.body.timezone
+    const contactId = req.body.contactId
     const page = !req.body.page || parseInt(req.body.page) < 1 ? 1 : parseInt(req.body.page)
 
     // Los Angeles
@@ -57,7 +58,7 @@ async function postEventsToSmartSender(req: Request, res: Response) {
 
     if (events.length) {
         setTimeout(async () => {
-            const sourcePlatform = await smartSenderService.getSourcePlatform(req.body.contactId)
+            const sourcePlatform = await smartSenderService.getSourcePlatform(contactId)
 
             const messageFormat = ['telegram', 'skype'].includes(sourcePlatform)
                 ? MESSAGE_FORMAT.HTML
@@ -65,18 +66,21 @@ async function postEventsToSmartSender(req: Request, res: Response) {
 
             const { messages, imageFilenamesToDelete } = await eventService.convertEventsToMessages(
                 events,
-                messageFormat
+                messageFormat,
+                contactId
             )
 
             logger.info(
                 `postEventsToSmartSender. Messages count: ${messages.length}. Source platform: ${sourcePlatform}. Message format: ${messageFormat}`
             )
 
-            smartSenderService.postMessages(req.body.contactId, messages).then(() => {
-                imageFilenamesToDelete.forEach((filename) => {
-                    imageService.deleteImage(filename)
+            smartSenderService
+                .postMessages(req.body.contactId, messages, sourcePlatform)
+                .then(() => {
+                    imageFilenamesToDelete.forEach((filename) => {
+                        imageService.deleteImage(filename)
+                    })
                 })
-            })
             logger.info('postEventsToSmartSender. Messages sent')
         }, 1000)
     }
@@ -84,6 +88,35 @@ async function postEventsToSmartSender(req: Request, res: Response) {
     res.json({ events, page, totalPages })
 }
 
+function handleRedirect(req: Request, res: Response) {
+    const { originalUrl, urlType, eventId, contactId } = req.query
+
+    if (!originalUrl) {
+        res.status(400).json({ error: 'originalUrl is required' })
+        return
+    }
+
+    const decodedUrl = decodeURIComponent(originalUrl as string)
+
+    const html = `
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <title>Redirecting...</title>
+            <script>
+            window.location.href = "${decodedUrl}";
+            </script>
+        </head>
+        <body>
+            <p>Redirecting to ${decodedUrl}...</p>
+        </body>
+        </html>
+    `
+
+    res.send(html)
+}
+
 export const eventController = {
-    postEventsToSmartSender
+    postEventsToSmartSender,
+    handleRedirect
 }

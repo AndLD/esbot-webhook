@@ -1,4 +1,4 @@
-import { COLLECTION, MESSAGE_FORMAT } from '../utils/constants'
+import { COLLECTION, MESSAGE_FORMAT, WEBHOOK_BASE_URL } from '../utils/constants'
 import { getLogger } from '../utils/logger'
 import { dbService } from './db'
 import { EVENT_STATUS, IMappedEventRecord } from '../utils/interfaces/events'
@@ -56,7 +56,8 @@ async function getEvents(
 
 async function convertEventsToMessages(
     events: IMappedEventRecord[],
-    messageFormat: MESSAGE_FORMAT
+    messageFormat: MESSAGE_FORMAT,
+    contactId: string
 ) {
     const imageFilenamesToDelete: string[] = []
 
@@ -74,12 +75,16 @@ async function convertEventsToMessages(
                 imageFilenamesToDelete.push(imageFilename)
             }
 
-            imageUrl = `${ngrokService.getHost()}/images/${imageFilename}`
+            imageUrl = `${WEBHOOK_BASE_URL}/images/${imageFilename}`
         }
 
         return {
             imageUrl,
-            text: event.event.messageBuild![messageFormat]
+            text: Utils.fillMessageTemplate(
+                event.event.messageBuild![messageFormat],
+                event._id.toHexString(),
+                contactId
+            )
         }
     })
 
