@@ -6,4 +6,6 @@ export function setupRouters(app: Express) {
     app.use('/api', apiRouter)
 
     apiRouter.post('/webhook', eventController.postEventsToSmartSender)
+
+    app.get('/event', eventController.handleRedirect)
 }
