@@ -96,7 +96,6 @@ function handleRedirect(req: Request, res: Response) {
 
     const decodedUrl = Utils.fromBase64Url(originalUrlBase64 as string)
 
-    // Optional safety check
     if (!/^https?:\/\//i.test(decodedUrl)) {
         res.status(400).json({ error: 'Invalid redirect URL' })
         return

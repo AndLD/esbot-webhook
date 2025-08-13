@@ -306,6 +306,9 @@ export const Utils = {
             base64 += '='
         }
         return Buffer.from(base64, 'base64').toString('utf-8')
+    },
+    addExtraLinesToMessage(text: string): string {
+        return `${text}\n.\n.\n.\n.\n.`
     }
 }
 

@@ -78,13 +78,16 @@ async function convertEventsToMessages(
             imageUrl = `${WEBHOOK_BASE_URL}/images/${imageFilename}`
         }
 
+        let text = Utils.fillMessageTemplate(
+            event.event.messageBuild![messageFormat],
+            event._id.toHexString(),
+            contactId
+        )
+        text = Utils.addExtraLinesToMessage(text)
+
         return {
             imageUrl,
-            text: Utils.fillMessageTemplate(
-                event.event.messageBuild![messageFormat],
-                event._id.toHexString(),
-                contactId
-            )
+            text
         }
     })
 
