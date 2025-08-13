@@ -74,13 +74,11 @@ async function postEventsToSmartSender(req: Request, res: Response) {
                 `postEventsToSmartSender. Messages count: ${messages.length}. Source platform: ${sourcePlatform}. Message format: ${messageFormat}`
             )
 
-            smartSenderService
-                .postMessages(req.body.contactId, messages, sourcePlatform)
-                .then(() => {
-                    imageFilenamesToDelete.forEach((filename) => {
-                        imageService.deleteImage(filename)
-                    })
+            smartSenderService.postMessages(req.body.contactId, messages).then(() => {
+                imageFilenamesToDelete.forEach((filename) => {
+                    imageService.deleteImage(filename)
                 })
+            })
             logger.info('postEventsToSmartSender. Messages sent')
         }, 1000)
     }
