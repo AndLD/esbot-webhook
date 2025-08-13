@@ -5,6 +5,7 @@ import { smartSenderService } from '../services/smartsender'
 import { CITIES, COUNTRIES, MESSAGE_FORMAT, WEBHOOK_BASE_URL } from '../utils/constants'
 import { getLogger } from '../utils/logger'
 import { imageService } from '../services/image'
+import crypto from 'crypto'
 
 const logger = getLogger('controllers/events')
 
@@ -95,13 +96,16 @@ function handleRedirect(req: Request, res: Response) {
 
     const decodedUrl = decodeURIComponent(originalUrl as string)
 
+    const nonce = crypto.randomBytes(16).toString('base64')
+    res.setHeader('Content-Security-Policy', `script-src 'self' 'nonce-${nonce}';`)
+
     const html = `
         <!DOCTYPE html>
         <html>
         <head>
             <title>Redirecting...</title>
-            <script>
-            window.location.href = "${decodedUrl}";
+            <script nonce="${nonce}">
+                window.location.href = "${decodedUrl}";
             </script>
         </head>
         <body>
