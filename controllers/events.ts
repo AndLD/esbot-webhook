@@ -95,7 +95,7 @@ function handleRedirect(req: Request, res: Response) {
 
     const decodedUrl = decodeURIComponent(originalUrl as string)
 
-    res.setHeader('ngrok-skip-browser-warning', 'true')
+    res.setHeader('ngrok-skip-browser-warning', '1')
     res.redirect(decodedUrl)
 }
 
