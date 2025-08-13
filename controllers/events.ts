@@ -87,14 +87,19 @@ async function postEventsToSmartSender(req: Request, res: Response) {
 }
 
 function handleRedirect(req: Request, res: Response) {
-    const { originalUrl, urlType, eventId, contactId } = req.query
+    const { originalUrl: originalUrlBase64, urlType, eventId, contactId } = req.query
 
-    if (!originalUrl) {
+    if (!originalUrlBase64) {
         res.status(400).json({ error: 'originalUrl is required' })
         return
     }
 
-    const decodedUrl = decodeURIComponent(originalUrl as string)
+    const decodedUrl = Utils.fromBase64Url(originalUrlBase64 as string)
+
+    // Optional safety check
+    if (!/^https?:\/\//i.test(decodedUrl)) {
+        return res.status(400).json({ error: 'Invalid redirect URL' })
+    }
 
     const nonce = crypto.randomBytes(16).toString('base64')
     res.setHeader('Content-Security-Policy', `script-src 'self' 'nonce-${nonce}';`)

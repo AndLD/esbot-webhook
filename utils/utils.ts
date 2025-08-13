@@ -292,6 +292,20 @@ export const Utils = {
             }
         }
         return escapedCategories
+    },
+    toBase64Url(str: string): string {
+        return Buffer.from(str, 'utf-8')
+            .toString('base64')
+            .replace(/\+/g, '-')
+            .replace(/\//g, '_')
+            .replace(/=+$/, '')
+    },
+    fromBase64Url(base64url: string): string {
+        let base64 = base64url.replace(/-/g, '+').replace(/_/g, '/')
+        while (base64.length % 4) {
+            base64 += '='
+        }
+        return Buffer.from(base64, 'base64').toString('utf-8')
     }
 }
 
