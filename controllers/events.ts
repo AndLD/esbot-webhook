@@ -98,7 +98,8 @@ function handleRedirect(req: Request, res: Response) {
 
     // Optional safety check
     if (!/^https?:\/\//i.test(decodedUrl)) {
-        return res.status(400).json({ error: 'Invalid redirect URL' })
+        res.status(400).json({ error: 'Invalid redirect URL' })
+        return
     }
 
     const nonce = crypto.randomBytes(16).toString('base64')
