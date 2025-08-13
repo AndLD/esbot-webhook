@@ -181,14 +181,22 @@ export const Utils = {
         return Array.from(new Set(escapedTags))
     },
     fillMessageTemplate(messageTemplate: string, eventId: string, contactId?: string): string {
+        if (!WEBHOOK_BASE_URL) {
+            throw new Error('WEBHOOK_BASE_URL is not set')
+        }
+
+        const webhookBaseUrlPlaceholder = encodeURIComponent('{{WEBHOOKBASEURL}}')
+        const eventIdPlaceholder = encodeURIComponent('{{EVENTID}}')
+        const contactIdPlaceholder = encodeURIComponent('{{CONTACTID}}')
+
         const result = messageTemplate
-            .replace(/{{WEBHOOK_BASE_URL}}/g, WEBHOOK_BASE_URL || '')
-            .replace(/{{EVENT_ID}}/g, eventId)
+            .replace(new RegExp(webhookBaseUrlPlaceholder, 'g'), WEBHOOK_BASE_URL)
+            .replace(new RegExp(eventIdPlaceholder, 'g'), eventId)
 
         if (contactId) {
-            return result.replace(/{{CONTACT_ID}}/g, contactId)
+            return result.replace(new RegExp(contactIdPlaceholder, 'g'), contactId)
         } else {
-            return result.replace(/&contactId={{CONTACT_ID}}/g, '')
+            return result.replace(new RegExp(`&contactId=${contactIdPlaceholder}`, 'g'), '')
         }
     },
     getAllTagFields(tags: string[] | null | undefined, eventTextToParseTags: string) {

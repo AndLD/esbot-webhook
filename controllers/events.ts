@@ -2,16 +2,15 @@ import { Request, Response } from 'express'
 import { Utils } from '../utils/utils'
 import { eventService } from '../services/events'
 import { smartSenderService } from '../services/smartsender'
-import { CITIES, COUNTRIES, MESSAGE_FORMAT } from '../utils/constants'
+import { CITIES, COUNTRIES, MESSAGE_FORMAT, WEBHOOK_BASE_URL } from '../utils/constants'
 import { getLogger } from '../utils/logger'
 import { imageService } from '../services/image'
-import { ngrokService } from '../services/ngrok'
 
 const logger = getLogger('controllers/events')
 
 async function postEventsToSmartSender(req: Request, res: Response) {
-    if (!ngrokService.getHost()) {
-        res.status(500).json({ error: 'HOST environment variable is not set' })
+    if (!WEBHOOK_BASE_URL) {
+        res.status(500).json({ error: 'HOST (WEBHOOK_BASE_URL) environment variable is not set' })
         return
     }
     if (!req.body.startDate) {
