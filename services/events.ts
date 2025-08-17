@@ -5,7 +5,6 @@ import { EVENT_STATUS, IMappedEventRecord } from '../utils/interfaces/events'
 import { ITelegramMessage } from '../utils/interfaces/telegram'
 import { Utils } from '../utils/utils'
 import { imageService } from './image'
-import { ngrokService } from './ngrok'
 
 const logger = getLogger('services/events')
 
