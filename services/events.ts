@@ -1,7 +1,11 @@
 import { COLLECTION, MESSAGE_FORMAT, WEBHOOK_BASE_URL } from '../utils/constants'
 import { getLogger } from '../utils/logger'
 import { dbService } from './db'
-import { EVENT_STATUS, IMappedEventRecord } from '../utils/interfaces/events'
+import {
+    EVENT_DUPLICATION_STATUS,
+    EVENT_STATUS,
+    IMappedEventRecord
+} from '../utils/interfaces/events'
 import { ITelegramMessage } from '../utils/interfaces/telegram'
 import { Utils } from '../utils/utils'
 import { imageService } from './image'
@@ -20,6 +24,7 @@ async function getEvents(
 
         const filter = {
             status: EVENT_STATUS.READY,
+            duplicationStatus: EVENT_DUPLICATION_STATUS.READY,
             'event.tags': {
                 $all: tags
             },
