@@ -64,7 +64,10 @@ async function getDocsByFilter<T extends Document>(
     }
 }
 
-async function addDocsBatch<T extends Document>(collection: COLLECTION, docs: WithoutId<T>[]) {
+async function addDocsBatch<T extends Document>(
+    collection: COLLECTION,
+    docs: (WithoutId<T> | T)[]
+) {
     try {
         const result = await db.collection(collection).insertMany(docs)
         logger.debug(`Successfully added ${result.insertedCount} documents to ${collection}`)
@@ -128,6 +131,13 @@ async function bulkWrite<T extends Document>(
     }
 }
 
+async function close() {
+    if (mongoClient) {
+        await mongoClient.close()
+        logger.info('MongoDB connection closed.')
+    }
+}
+
 export const dbService = {
     init,
     getDocById,
@@ -137,5 +147,6 @@ export const dbService = {
     addDocsBatch,
     updateDocByFilter,
     deleteDocsByIds,
-    bulkWrite
+    bulkWrite,
+    close
 }

@@ -7,57 +7,6 @@ import { MESSAGE_FORMAT, WEBHOOK_BASE_URL } from './constants'
 const logger = getLogger('utils/utils')
 
 export const Utils = {
-    // Format to local "Month DD, YYYY"
-    formatDateRedeable(dateStr: string, options: Intl.DateTimeFormatOptions = {}): string {
-        const date = new Date(dateStr)
-        return date.toLocaleDateString('en-US', {
-            timeZone: 'America/Los_Angeles',
-            day: 'numeric',
-            month: 'long',
-            year: 'numeric',
-            ...options
-        })
-    },
-    // Format to local "YYYY-MM-DD"
-    formatDateShort(dateStr: string): string {
-        return moment.tz(dateStr, 'America/Los_Angeles').format('YYYY-MM-DD')
-    },
-    // Format to local "YYYY-MM-DD HH:mm"
-    formatDateSplitted(dateStr: string): string {
-        return moment.tz(dateStr, 'America/Los_Angeles').format('YYYY-MM-DD HH:mm')
-    },
-    // Format to UTC "YYYY-MM-DD"
-    formatDateShortUTC(dateStr: string): string {
-        return new Date(dateStr).toISOString().split('T')[0]
-    },
-    // Format to "HH:MM AM/PM"
-    formatTime(dateStr: string) {
-        const date = new Date(dateStr)
-        return date.toLocaleTimeString('en-US', {
-            timeZone: 'America/Los_Angeles',
-            hour: '2-digit',
-            minute: '2-digit'
-        })
-    },
-    // Format dateStr and timeStr to ISO
-    formatDateAndTimeToISOString(dateStr: string, timeStr: string, timezone: string) {
-        return moment.tz(`${dateStr} ${timeStr}`, 'YYYY-MM-DD HH:mm', timezone).toISOString()
-    },
-    // Format local date YYYY-MM-DD to ISO
-    formatDateShortToISOString(dateStr: string) {
-        return moment.tz(dateStr, 'YYYY-MM-DD', 'America/Los_Angeles').toISOString()
-    },
-    // Format ISO to local "YYYY-MM-DDTHH:mm:ss"
-    formatDateISOToLocal(dateStr: string, timezone: string) {
-        return moment.tz(dateStr, timezone).format('YYYY-MM-DDTHH:mm:ss')
-    },
-    getDateRange(yearsBetween = 3) {
-        const from = new Date().toISOString()
-        const toDate = new Date(from)
-        toDate.setFullYear(toDate.getFullYear() + yearsBetween)
-        const to = toDate.toISOString()
-        return { from, to }
-    },
     sleep(ms: number) {
         return new Promise((res) => setTimeout(res, ms))
     },
@@ -228,7 +177,11 @@ export const Utils = {
             tags: processedTags
         }
 
-        logger.debug(`getAllTagFields result: ${JSON.stringify(result)}`)
+        logger.debug(
+            `getAllTagFields result: ${JSON.stringify(
+                result
+            )}; eventTextToParseTags="${eventTextToParseTags}"`
+        )
 
         return result
     },
