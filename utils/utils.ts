@@ -3,6 +3,7 @@ import { deburr } from 'lodash'
 import fs from 'fs'
 import moment from 'moment-timezone'
 import { MESSAGE_FORMAT, WEBHOOK_BASE_URL } from './constants'
+import axios, { AxiosError } from 'axios'
 
 const logger = getLogger('utils/utils')
 
@@ -281,6 +282,44 @@ export const Utils = {
     },
     addExtraLinesToMessage(text: string): string {
         return `${text}\n.\n.\n.\n.\n.`
+    },
+    async downloadAsBuffer(
+        url: string,
+        maxAttempt = 5,
+        waitTime = 2000,
+        attempt = 1
+    ): Promise<Buffer | null> {
+        try {
+            const response = await axios.get(url, { responseType: 'arraybuffer' })
+            return Buffer.from(response.data, 'binary')
+        } catch (error) {
+            const isAggregateError = (error as AxiosError).toString().includes('AggregateError')
+            const isGetAddrInfoError = (error as AxiosError).toString().includes('getaddrinfo')
+
+            if ((error as AxiosError).status === 404) {
+                logger.error(`404 for image URL: ${url}`)
+                return null
+            } else if (isAggregateError || isGetAddrInfoError) {
+                const message = `${
+                    isAggregateError ? 'AggregateError' : 'getaddrinfo error'
+                } for image URL: ${url}`
+
+                if (attempt <= maxAttempt) {
+                    logger.warn(
+                        `${message}. Waiting ${(waitTime / 1000).toFixed(
+                            2
+                        )}s before retry, attempt ${attempt + 1}...`
+                    )
+                    await Utils.sleep(waitTime)
+
+                    return Utils.downloadAsBuffer(url, maxAttempt, waitTime, attempt + 1)
+                } else {
+                    logger.error(`${message}. It was last attempt.`)
+                    throw error
+                }
+            }
+            throw error
+        }
     }
 }
 

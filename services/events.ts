@@ -3,6 +3,7 @@ import { getLogger } from '../utils/logger'
 import { dbService } from './db'
 import {
     EVENT_DUPLICATION_STATUS,
+    EVENT_IMAGE_VALIDATION_STATUS,
     EVENT_STATUS,
     IMappedEventRecord
 } from '../utils/interfaces/events'
@@ -25,6 +26,7 @@ async function getEvents(
         const filter = {
             status: EVENT_STATUS.READY,
             duplicationStatus: EVENT_DUPLICATION_STATUS.READY,
+            imageValidationStatus: EVENT_IMAGE_VALIDATION_STATUS.READY,
             'event.tags': {
                 $all: tags
             },
