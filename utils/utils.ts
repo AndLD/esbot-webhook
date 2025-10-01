@@ -35,6 +35,9 @@ export const Utils = {
 
         return str
     },
+    escapeAllNonAllowedChars(str: string) {
+        return str.replace(/[^a-zA-Z0-9]/g, '') // Relies OCR service escapes \n on its own
+    },
     escapeTags(tags: string[]) {
         if (!tags || !tags.length) {
             return []
@@ -44,21 +47,26 @@ export const Utils = {
             new Set(
                 tags
                     .map((item) => {
-                        const unified = Utils.escapeSpecialChars(
-                            item.replace(/([_`~\s.,!?’'+\-])/g, '')
+                        let unified = Utils.escapeSpecialChars(
+                            Utils.escapeAllNonAllowedChars(item)
+                            // TODO: Remove. Or revert on any tags normalization issue.
+                            // item.replace(/([_`~\s.,!?’'+\-–—])/g, '')
                         ).toLowerCase()
 
                         if (unified.length === 3) {
-                            return unified.replace('&', '')
+                            unified = unified.replace('&', '')
+                        } else {
+                            unified = unified.replace('&', 'n')
                         }
 
-                        return unified.replace('&', 'n')
+                        return unified
                     })
                     .flat()
                     .filter((item) => item)
                     .map((item) => item.split('/'))
                     .flat()
                     .map((item) => (item.startsWith('#') ? item : `#${item}`))
+                    .filter((item) => item.length > 2)
             )
         )
 
@@ -91,48 +99,6 @@ export const Utils = {
         )
 
         return escapedTags
-    },
-    refineTags(tags: string[] | null, eventTextToParseTags?: string) {
-        const escapedTags = Utils.escapeTags(tags || [])
-
-        const processTags = (tagsToProcess: string[], currentTags: string[]) => {
-            for (const [categoryTag, subcategories] of Object.entries(CATEGORIES)) {
-                let categoryShouldBeAdded = tagsToProcess.includes(categoryTag)
-
-                for (const [subcategoryTag, triggers] of Object.entries(subcategories)) {
-                    const allPossibleTriggers = [subcategoryTag, ...triggers]
-                    let subcategoryFound = false
-                    for (const trigger of allPossibleTriggers) {
-                        if (tagsToProcess.includes(trigger) && !OVERLAPPED_TAGS.has(trigger)) {
-                            subcategoryFound = true
-                            break
-                        }
-                    }
-
-                    if (subcategoryFound) {
-                        if (!currentTags.includes(subcategoryTag)) {
-                            currentTags.unshift(subcategoryTag)
-                        }
-                        categoryShouldBeAdded = true
-                    }
-                }
-
-                if (categoryShouldBeAdded && !currentTags.includes(categoryTag)) {
-                    currentTags.unshift(categoryTag)
-                }
-            }
-        }
-
-        if (tags) {
-            processTags(escapedTags, escapedTags)
-        }
-
-        if (eventTextToParseTags) {
-            const eventTextTags = Utils.escapeTags(eventTextToParseTags.split(' '))
-            processTags(eventTextTags, escapedTags)
-        }
-
-        return Array.from(new Set(escapedTags))
     },
     fillMessageTemplate(messageTemplate: string, eventId: string, contactId?: string): string {
         if (!WEBHOOK_BASE_URL) {
@@ -167,24 +133,6 @@ export const Utils = {
                 ''
             )
         }
-    },
-    getAllTagFields(tags: string[] | null | undefined, eventTextToParseTags: string) {
-        const initialTags = tags ? Utils.escapeTags(tags) : null
-        const processedTags = Utils.refineTags(initialTags, eventTextToParseTags)
-
-        const result = {
-            initialTags,
-            processedTags,
-            tags: processedTags
-        }
-
-        logger.debug(
-            `getAllTagFields result: ${JSON.stringify(
-                result
-            )}; eventTextToParseTags="${eventTextToParseTags}"`
-        )
-
-        return result
     },
     async filterAsync<T>(arr: T[], callback: (item: T) => Promise<boolean>) {
         const results = await Promise.all(arr.map(callback))
