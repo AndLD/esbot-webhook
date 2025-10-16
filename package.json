@@ -10,7 +10,8 @@
         "dev": "nodemon index.ts",
         "staging": "NODE_ENV=staging nodemon index.ts",
         "build": "tsc && cpx \"src/cert/*.pem\" ts-built/cert",
-        "test": "jest"
+        "test": "jest",
+        "logs": "./tail-logs.sh"
     },
     "license": "ISC",
     "devDependencies": {
