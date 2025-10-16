@@ -473,7 +473,11 @@ export const CATEGORIES_WITHOUT_NOT_USED_CATEGORIES = (() => {
                 'throwback',
                 'retro night',
                 'nostalgia party',
-                'y2k'
+                'y2k',
+                '2000smusic',
+                '90smusic',
+                '80smusic',
+                '00s'
             ],
             Disco: ['disco', 'funk', 'boogie', 'nu-disco', 'groovy'],
             LGBTQ: [
@@ -494,7 +498,8 @@ export const CATEGORIES_WITHOUT_NOT_USED_CATEGORIES = (() => {
                 'invite only',
                 'sunset view',
                 'backyard'
-            ]
+            ],
+            DJ: []
         },
         Festivals: {
             Dance: ['dance festival', 'edm festival', 'music fest', 'open air'],
@@ -650,7 +655,8 @@ export const CATEGORIES_WITHOUT_NOT_USED_CATEGORIES = (() => {
             'Holiday Specials': [
                 'holiday event',
                 'christmas',
-                'halloween',
+                // TODO: Move to category?
+                // 'halloween',
                 'easter',
                 'valentine',
                 'santa',
