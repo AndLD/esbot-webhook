@@ -92,6 +92,9 @@ export const Utils = {
                     if (tag === '#theatre') {
                         return '#theater'
                     }
+                    if (tag === '#families') {
+                        return '#family'
+                    }
 
                     return tag
                 })
