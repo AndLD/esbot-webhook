@@ -46,7 +46,8 @@ export enum VALIDATION_REASON {
     IMAGE_EXT_INVALID = 'Image extension invalid',
     IMAGE_PROCESS_FAILED = 'Image process failed',
     TAGS_FROM_IMAGE_OCR_SKIP_AI_TAGS_GENERATION = 'Tags generated from image OCR satisfied requirements, AI tags generation skipped',
-    AI_TAGS_GENERATION_SKIPPED_FOR_UNEXPECTED_REASON = 'AI tags generation skipped for unexpected reason'
+    AI_TAGS_GENERATION_SKIPPED_FOR_UNEXPECTED_REASON = 'AI tags generation skipped for unexpected reason',
+    AI_TAGS_GENERATION_SKIPPED_CAUSE_MORE_TAG_FOUND = 'AI tags generation skipped cause "more" tag found'
 }
 
 export type IMappedEventRecordBody = Pick<
@@ -58,6 +59,7 @@ export type IMappedEventRecordBody = Pick<
     | 'imageValidationStatus'
     | 'imageOcrStatus'
     | 'validationReasons'
+    | 'aiTagsBatchId'
 >
 
 export interface IMappedEventRecord {
@@ -67,6 +69,7 @@ export interface IMappedEventRecord {
     postedAt?: number
     error?: string
     status: EVENT_STATUS
+    aiTagsBatchId?: ObjectId | null
     duplicationStatus: EVENT_DUPLICATION_STATUS
     imageValidationStatus: EVENT_IMAGE_VALIDATION_STATUS
     imageOcrStatus: EVENT_IMAGE_OCR_STATUS
